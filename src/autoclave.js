@@ -202,7 +202,10 @@
     },
 
     render(ctx, machine, time, traySterilization) {
-      const { cx, cy } = machine;
+      const vib =
+        machine.pressure > 0.78 ? Math.sin(time * 48) * 1.8 : 0;
+      const cx = machine.cx + vib;
+      const cy = machine.cy + (machine.pressure > 0.78 ? Math.cos(time * 42) * 1.0 : 0);
 
       // Connecting steam pipes between valve nodes and central chamber
       drawPipe(ctx, machine.valves[0].x, machine.valves[0].y, cx - 86, cy + 15, 13);

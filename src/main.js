@@ -23,6 +23,7 @@
     dpr: 1,
     frictionTransition: 0,
     frictionConsole: { x: 255, y: 428, highlighted: false },
+    fxParticles: [],
     objects: window.HalcyonObjects.create(),
     env: window.HalcyonEnvironment.create(),
     autoclave: window.HalcyonAutoclave.create(),
@@ -54,10 +55,27 @@
     return best;
   }
 
+  function spawnFxBurst(x, y, color, count) {
+    for (let i = 0; i < count; i += 1) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const speed = 35 + Math.random() * 75;
+      state.fxParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 20,
+        radius: 3 + Math.random() * 5,
+        life: 1.0,
+        color,
+      });
+    }
+  }
+
   function toggleValve(valve) {
     if (!valve) {
       return;
     }
+    const prevStep = state.game.cycleStep;
     window.HalcyonGameState.setValveState(
       state.game,
       state.autoclave,
@@ -65,6 +83,12 @@
       !valve.open
     );
     window.HalcyonGameState.onValveActivated(state.game, state.autoclave, valve.id);
+    // Valve activation & pressure-release FX
+    spawnFxBurst(valve.x, valve.y - 6, "#6ce5f5", 10);
+    if (prevStep > 0 && state.game.cycleStep === 0 && state.game.machineCondition < 100) {
+      // Pressure-release vent burst from central exhaust
+      spawnFxBurst(state.autoclave.cx, state.autoclave.cy - 115, "#ff8b73", 14);
+    }
     state.player.state = "interacting";
     state.player.actionTimer = 0.28;
   }
@@ -191,6 +215,17 @@
     }
 
     window.HalcyonGameState.update(state.game, state.player, state.autoclave, dt);
+
+    for (let i = state.fxParticles.length - 1; i >= 0; i -= 1) {
+      const p = state.fxParticles[i];
+      p.life -= dt * 1.8;
+      if (p.life <= 0) {
+        state.fxParticles.splice(i, 1);
+      } else {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+      }
+    }
   }
 
   function render() {
@@ -228,6 +263,16 @@
     window.HalcyonObjects.render(ctx, state.objects, state.game.roomFrictionMode);
 
     window.HalcyonPlayer.render(ctx, state.player);
+
+    // Valve activation & pressure-release FX particles
+    for (const p of state.fxParticles) {
+      ctx.globalAlpha = Math.max(0, p.life * 0.75);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius * (1.2 - p.life * 0.3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
 
     // Friction transition pulse overlay
     if (state.frictionTransition > 0) {

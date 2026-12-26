@@ -1,6 +1,42 @@
 "use strict";
 
 (() => {
+  function createBubbles(count) {
+    const bubbles = [];
+    for (let i = 0; i < count; i += 1) {
+      bubbles.push({
+        x: 240 + Math.random() * 800,
+        y: 540 + Math.random() * 130,
+        r: 2 + Math.random() * 3.5,
+        speed: 12 + Math.random() * 18,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    return bubbles;
+  }
+
+  function updateBubbles(bubbles, dt) {
+    for (const b of bubbles) {
+      b.y -= b.speed * dt;
+      b.phase += dt * 4;
+      if (b.y < 520) {
+        b.y = 665 + Math.random() * 20;
+        b.x = 240 + Math.random() * 800;
+      }
+    }
+  }
+
+  function drawBubbles(ctx, bubbles) {
+    ctx.strokeStyle = "rgba(176, 236, 245, 0.35)";
+    ctx.lineWidth = 1.2;
+    for (const b of bubbles) {
+      const wobble = Math.sin(b.phase) * 2;
+      ctx.beginPath();
+      ctx.arc(b.x + wobble, b.y, b.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
   function createSteamParticles(count) {
     const particles = [];
     const vents = [
@@ -273,17 +309,20 @@
     create() {
       return {
         steam: createSteamParticles(24),
+        bubbles: createBubbles(18),
       };
     },
 
     update(env, dt) {
       updateSteam(env.steam, dt);
+      updateBubbles(env.bubbles, dt);
     },
 
     render(ctx, env, width, height, time) {
       drawSkyAndMist(ctx, width, height, time);
       drawCoastalWalls(ctx, width, height);
       drawTidepools(ctx, width, height, time);
+      drawBubbles(ctx, env.bubbles);
       drawWetStonePlatforms(ctx);
       drawSteamPipesAndAutoclave(ctx, time);
       drawSteam(ctx, env.steam);
