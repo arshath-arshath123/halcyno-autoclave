@@ -21,6 +21,9 @@
     lastTimestamp: 0,
     fps: 0,
     dpr: 1,
+    frictionTransition: 0,
+    frictionConsole: { x: 255, y: 428, highlighted: false },
+    crate: { x: 365, y: 462, vx: 0, vy: 0, radius: 14 },
     env: window.HalcyonEnvironment.create(),
     autoclave: window.HalcyonAutoclave.create(),
     player: window.HalcyonPlayer.create(),
@@ -95,15 +98,32 @@
     return best;
   }
 
+  function switchFrictionMode() {
+    window.HalcyonGameState.toggleFrictionMode(state.game);
+    state.frictionTransition = 1.0;
+    state.player.state = "interacting";
+    state.player.actionTimer = 0.28;
+    const isZero = state.game.roomFrictionMode === "zero";
+    state.game.cycleFeedback = {
+      text: isZero ? "ZERO-FRICTION MODE ENGAGED" : "HIGH-FRICTION MODE ENGAGED",
+      color: isZero ? "#6ce5f5" : "#f0a848",
+      timer: 1.8,
+    };
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.repeat) {
       return;
     }
     if (e.code === "KeyQ") {
-      window.HalcyonGameState.toggleFrictionMode(state.game);
+      switchFrictionMode();
       return;
     }
     if (e.code === "KeyE" || e.code === "Space") {
+      if (state.frictionConsole.highlighted) {
+        switchFrictionMode();
+        return;
+      }
       const nearestTray = getNearestTray(state.player, state.autoclave, 85);
       if (nearestTray && !nearestTray.loaded) {
         toggleTray(nearestTray);
@@ -120,6 +140,11 @@
     const rect = canvas.getBoundingClientRect();
     const lx = ((e.clientX - rect.left) / rect.width) * LOGICAL_WIDTH;
     const ly = ((e.clientY - rect.top) / rect.height) * LOGICAL_HEIGHT;
+
+    if (Math.hypot(lx - state.frictionConsole.x, ly - state.frictionConsole.y) <= 28) {
+      switchFrictionMode();
+      return;
+    }
 
     for (const tray of state.autoclave.trays) {
       if (lx >= tray.x && lx <= tray.x + tray.w && ly >= tray.y && ly <= tray.y + tray.h) {
@@ -146,6 +171,34 @@
     window.HalcyonAutoclave.update(state.autoclave, dt);
     window.HalcyonPlayer.update(state.player, dt, state.game.roomFrictionMode);
 
+    if (state.frictionTransition > 0) {
+      state.frictionTransition = Math.max(0, state.frictionTransition - dt * 2.2);
+    }
+
+    state.frictionConsole.highlighted =
+      Math.hypot(state.player.x - state.frictionConsole.x, state.player.y - state.frictionConsole.y) <= 75;
+
+    // Movable canister physics affected by room friction mode
+    const crate = state.crate;
+    const dx = crate.x - state.player.x;
+    const dy = crate.y - state.player.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = crate.radius + 14;
+    if (dist > 0 && dist < minDist) {
+      const nx = dx / dist;
+      const ny = dy / dist;
+      const pushForce = state.game.roomFrictionMode === "zero" ? 240 : 120;
+      crate.vx = nx * pushForce;
+      crate.vy = ny * pushForce;
+    }
+
+    const crateDamping =
+      state.game.roomFrictionMode === "zero" ? Math.exp(-0.9 * dt) : Math.exp(-10 * dt);
+    crate.vx *= crateDamping;
+    crate.vy *= crateDamping;
+    crate.x = Math.max(215, Math.min(1025, crate.x + crate.vx * dt));
+    crate.y = Math.max(430, Math.min(665, crate.y + crate.vy * dt));
+
     const nearest = getNearestValve(state.player, state.autoclave, 85);
     for (const valve of state.autoclave.valves) {
       valve.highlighted = valve === nearest;
@@ -163,7 +216,52 @@
       state.elapsed
     );
     window.HalcyonAutoclave.render(ctx, state.autoclave, state.elapsed, state.game.traySterilization);
+
+    // Friction Control Console
+    const fc = state.frictionConsole;
+    const isZeroMode = state.game.roomFrictionMode === "zero";
+    if (fc.highlighted) {
+      ctx.strokeStyle = "rgba(108, 229, 245, 0.75)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(fc.x, fc.y, 24, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#2b3640";
+    ctx.beginPath();
+    ctx.roundRect(fc.x - 14, fc.y - 18, 28, 36, 5);
+    ctx.fill();
+    ctx.strokeStyle = isZeroMode ? "#6ce5f5" : "#f0a848";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = isZeroMode ? "#6ce5f5" : "#f0a848";
+    ctx.beginPath();
+    ctx.arc(fc.x, fc.y - 4, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Movable Ballast Canister
+    const c = state.crate;
+    ctx.fillStyle = "rgba(6, 12, 18, 0.4)";
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y + 10, 14, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#4d6170";
+    ctx.beginPath();
+    ctx.roundRect(c.x - 12, c.y - 12, 24, 22, 4);
+    ctx.fill();
+    ctx.strokeStyle = isZeroMode ? "#6ce5f5" : "#8fa3b3";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
     window.HalcyonPlayer.render(ctx, state.player);
+
+    // Friction transition pulse overlay
+    if (state.frictionTransition > 0) {
+      ctx.fillStyle = isZeroMode
+        ? `rgba(108, 229, 245, ${state.frictionTransition * 0.16})`
+        : `rgba(240, 168, 72, ${state.frictionTransition * 0.16})`;
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    }
 
     // Subtle HUD title & status in top-left
     ctx.fillStyle = "rgba(15, 24, 32, 0.55)";
