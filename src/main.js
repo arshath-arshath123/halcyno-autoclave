@@ -61,6 +61,7 @@
       valve.id,
       !valve.open
     );
+    window.HalcyonGameState.onValveActivated(state.game, state.autoclave, valve.id);
     state.player.state = "interacting";
     state.player.actionTimer = 0.28;
   }
@@ -136,10 +137,23 @@
     const pressurePct = Math.round(state.game.pressureLevel * 100);
     const timeStr = Math.ceil(state.game.timer);
     ctx.fillText(
-      `Status: ${state.game.gameStatus} | P: ${pressurePct}% | Time: ${timeStr}s | Score: ${state.game.score}`,
+      `Status: ${state.game.gameStatus} | P: ${pressurePct}% | Cycle: ${state.game.cycleStep}/2 | Time: ${timeStr}s | Score: ${state.game.score}`,
       30,
       48
     );
+
+    if (state.game.cycleFeedback.timer > 0) {
+      ctx.fillStyle = "rgba(15, 24, 32, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(LOGICAL_WIDTH / 2 - 220, 18, 440, 32, 6);
+      ctx.fill();
+
+      ctx.fillStyle = state.game.cycleFeedback.color;
+      ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(state.game.cycleFeedback.text, LOGICAL_WIDTH / 2, 34);
+    }
   }
 
   function gameLoop(timestamp) {

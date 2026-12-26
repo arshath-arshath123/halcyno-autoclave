@@ -28,6 +28,14 @@
       timer: 120,
       score: 0,
       gameStatus: "playing", // "playing" | "paused" | "won" | "lost"
+      cycleSequence: ["left", "right"],
+      cycleStep: 0,
+      completedCycles: 0,
+      cycleFeedback: {
+        text: "CYCLE READY: ACTIVATE LEFT VALVE",
+        color: "#94b4c4",
+        timer: 3.0,
+      },
     };
   }
 
@@ -102,11 +110,51 @@
 
   function updateGameState(gameState, player, machine, dt) {
     syncPlayerPosition(gameState, player);
+    if (gameState.cycleFeedback.timer > 0) {
+      gameState.cycleFeedback.timer = Math.max(0, gameState.cycleFeedback.timer - dt);
+    }
     if (gameState.gameStatus !== "playing") {
       return;
     }
     updatePressureAndTrays(gameState, machine, dt);
     updateTimerAndStatus(gameState, dt);
+  }
+
+  function onValveActivated(gameState, machine, valveId) {
+    if (gameState.gameStatus !== "playing") {
+      return;
+    }
+
+    const expected = gameState.cycleSequence[gameState.cycleStep];
+    if (valveId === expected) {
+      gameState.cycleStep += 1;
+      if (gameState.cycleStep >= gameState.cycleSequence.length) {
+        gameState.cycleStep = 0;
+        gameState.completedCycles += 1;
+        gameState.score += 100;
+        gameState.traySterilization.trayA = clamp(gameState.traySterilization.trayA + 0.25, 0, 1);
+        gameState.traySterilization.trayB = clamp(gameState.traySterilization.trayB + 0.25, 0, 1);
+        gameState.cycleFeedback = {
+          text: `CYCLE #${gameState.completedCycles} COMPLETE! STEAM CIRCULATING`,
+          color: "#6ee7a8",
+          timer: 2.6,
+        };
+      } else {
+        gameState.cycleFeedback = {
+          text: "STEP 1/2: LEFT VALVE OK -> ACTIVATE RIGHT",
+          color: "#6ce5f5",
+          timer: 2.6,
+        };
+      }
+    } else {
+      gameState.cycleStep = 0;
+      gameState.machineCondition = clamp(gameState.machineCondition - 5, 0, 100);
+      gameState.cycleFeedback = {
+        text: "SEQUENCE INTERRUPTED! START WITH LEFT VALVE",
+        color: "#ff7666",
+        timer: 2.6,
+      };
+    }
   }
 
   function resetGameState(gameState, player, machine) {
@@ -122,6 +170,7 @@
     create: createGameState,
     update: updateGameState,
     setValveState,
+    onValveActivated,
     setFrictionMode,
     getFrictionMultiplier,
     reset: resetGameState,
