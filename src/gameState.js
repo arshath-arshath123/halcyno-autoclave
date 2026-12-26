@@ -32,6 +32,7 @@
       level: 1,
       timer: 120,
       score: 0,
+      pressureScoreAccum: 0,
       gameStatus: "playing", // "playing" | "paused" | "won" | "lost"
       cycleSequence: ["left", "right"],
       cycleStep: 0,
@@ -97,13 +98,23 @@
     const cycleActive = gameState.completedCycles > 0 || gameState.cycleStep > 0;
     if (gameState.pressureStatus === "safe" && cycleActive) {
       const rate = 0.06 * dt;
+      let anyLoaded = false;
       for (const tray of machine.trays) {
         if (tray.loaded) {
+          anyLoaded = true;
           gameState.traySterilization[tray.id] = clamp(
             gameState.traySterilization[tray.id] + rate,
             0,
             1
           );
+        }
+      }
+      if (anyLoaded) {
+        gameState.pressureScoreAccum += 5 * dt;
+        if (gameState.pressureScoreAccum >= 1) {
+          const pts = Math.floor(gameState.pressureScoreAccum);
+          gameState.score += pts;
+          gameState.pressureScoreAccum -= pts;
         }
       }
     }
@@ -190,6 +201,9 @@
     player.y = fresh.playerPosition.y;
     setValveState(gameState, machine, "left", fresh.valveStates.left);
     setValveState(gameState, machine, "right", fresh.valveStates.right);
+    for (const tray of machine.trays) {
+      tray.loaded = false;
+    }
   }
 
   window.HalcyonGameState = {

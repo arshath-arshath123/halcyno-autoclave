@@ -139,6 +139,11 @@
     if (e.repeat) {
       return;
     }
+    if (e.code === "KeyR" && state.game.gameStatus !== "playing") {
+      window.HalcyonGameState.reset(state.game, state.player, state.autoclave);
+      state.objects = window.HalcyonObjects.create();
+      return;
+    }
     if (e.code === "KeyQ") {
       switchFrictionMode();
       return;
@@ -466,6 +471,45 @@
         ctx.closePath();
         ctx.fill();
       }
+    } else {
+      // Level 1 Completion / Result Overlay
+      const isWin = state.game.gameStatus === "won";
+      ctx.fillStyle = "rgba(10, 16, 22, 0.78)";
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+      ctx.fillStyle = "#17222c";
+      ctx.beginPath();
+      ctx.roundRect(LOGICAL_WIDTH / 2 - 240, LOGICAL_HEIGHT / 2 - 110, 480, 220, 12);
+      ctx.fill();
+      ctx.strokeStyle = isWin ? "#6ee7a8" : "#ff6b57";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = isWin ? "#6ee7a8" : "#ff6b57";
+      ctx.font = "700 24px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        isWin ? "LEVEL 1 COMPLETE" : "AUTOCLAVE FAILURE",
+        LOGICAL_WIDTH / 2,
+        LOGICAL_HEIGHT / 2 - 60
+      );
+
+      ctx.fillStyle = "#d8e6f0";
+      ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.fillText(
+        `Final Score: ${state.game.score}  |  Cycles: ${state.game.completedCycles}`,
+        LOGICAL_WIDTH / 2,
+        LOGICAL_HEIGHT / 2 - 12
+      );
+      ctx.fillText(
+        `Time Left: ${Math.ceil(state.game.timer)}s  |  Condition: ${Math.round(state.game.machineCondition)}%`,
+        LOGICAL_WIDTH / 2,
+        LOGICAL_HEIGHT / 2 + 18
+      );
+
+      ctx.fillStyle = "#6ce5f5";
+      ctx.font = "600 14px system-ui, -apple-system, sans-serif";
+      ctx.fillText("Press [R] to Restart Level 1", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 68);
     }
   }
 
