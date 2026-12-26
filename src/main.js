@@ -228,6 +228,36 @@
     }
   }
 
+  function getTutorialHint(game, autoclave) {
+    const trayA = autoclave.trays[0];
+    if (!trayA.loaded) {
+      if (state.elapsed < 5) {
+        return {
+          text: "TUTORIAL: Move with WASD / Arrows. Press [Q] to toggle Friction.",
+          target: null,
+        };
+      }
+      return {
+        text: "TUTORIAL: Approach TRAY-A and press [E] (or Click) to load it.",
+        target: { x: trayA.x + trayA.w / 2, y: trayA.y - 10 },
+      };
+    }
+
+    if (game.completedCycles === 0) {
+      const nextValveId = game.cycleSequence[game.cycleStep];
+      const nextValve = autoclave.valves.find((v) => v.id === nextValveId);
+      return {
+        text: `TUTORIAL: Activate ${nextValveId.toUpperCase()} valve ([E] / Click) to circulate steam.`,
+        target: nextValve ? { x: nextValve.x, y: nextValve.y - 58 } : null,
+      };
+    }
+
+    return {
+      text: "TUTORIAL: Keep Steam Pressure in the 45%–85% safe band to sterilize!",
+      target: null,
+    };
+  }
+
   function render() {
     window.HalcyonEnvironment.render(
       ctx,
@@ -412,6 +442,31 @@
       28,
       LOGICAL_HEIGHT - 27
     );
+
+    // Contextual Tutorial Guidance
+    if (state.game.gameStatus === "playing") {
+      const hint = getTutorialHint(state.game, state.autoclave);
+      ctx.fillStyle = "rgba(15, 24, 32, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(LOGICAL_WIDTH - 498, LOGICAL_HEIGHT - 40, 480, 26, 5);
+      ctx.fill();
+
+      ctx.fillStyle = "#9ee8f5";
+      ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(hint.text, LOGICAL_WIDTH - 28, LOGICAL_HEIGHT - 27);
+
+      if (hint.target) {
+        const bobY = Math.sin(state.elapsed * 5) * 4;
+        ctx.fillStyle = "#6ce5f5";
+        ctx.beginPath();
+        ctx.moveTo(hint.target.x, hint.target.y + bobY);
+        ctx.lineTo(hint.target.x - 6, hint.target.y - 10 + bobY);
+        ctx.lineTo(hint.target.x + 6, hint.target.y - 10 + bobY);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
   }
 
   function gameLoop(timestamp) {
