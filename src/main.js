@@ -22,6 +22,7 @@
     fps: 0,
     dpr: 1,
     env: window.HalcyonEnvironment.create(),
+    autoclave: window.HalcyonAutoclave.create(),
     player: window.HalcyonPlayer.create(),
   };
 
@@ -41,6 +42,7 @@
       state.fps = Math.round(1 / dt);
     }
     window.HalcyonEnvironment.update(state.env, dt);
+    window.HalcyonAutoclave.update(state.autoclave, dt);
     window.HalcyonPlayer.update(state.player, dt);
   }
 
@@ -52,6 +54,7 @@
       LOGICAL_HEIGHT,
       state.elapsed
     );
+    window.HalcyonAutoclave.render(ctx, state.autoclave, state.elapsed);
     window.HalcyonPlayer.render(ctx, state.player);
 
     // Subtle HUD title & status in top-left
