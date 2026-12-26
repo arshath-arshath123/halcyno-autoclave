@@ -25,6 +25,7 @@
     frictionConsole: { x: 255, y: 428, highlighted: false },
     fxParticles: [],
     objects: window.HalcyonObjects.create(),
+    eddies: window.HalcyonEddies.create(1),
     env: window.HalcyonEnvironment.create(),
     autoclave: window.HalcyonAutoclave.create(),
     player: window.HalcyonPlayer.create(),
@@ -143,12 +144,14 @@
       window.HalcyonGameState.reset(state.game, state.player, state.autoclave, state.game.level);
       window.HalcyonAutoclave.configureForLevel(state.autoclave, state.game.level);
       state.objects = window.HalcyonObjects.createForLevel(state.game.level);
+      state.eddies = window.HalcyonEddies.create(state.game.level);
       return;
     }
     if (e.code === "KeyN" && state.game.gameStatus === "won" && state.game.level === 1) {
       window.HalcyonGameState.reset(state.game, state.player, state.autoclave, 2);
       window.HalcyonAutoclave.configureForLevel(state.autoclave, 2);
       state.objects = window.HalcyonObjects.createForLevel(2);
+      state.eddies = window.HalcyonEddies.create(2);
       return;
     }
     if (e.code === "KeyQ") {
@@ -220,6 +223,7 @@
       dt,
       state.game.roomFrictionMode
     );
+    window.HalcyonEddies.update(state.eddies, state.player, state.objects, dt);
 
     const nearest = getNearestValve(state.player, state.autoclave, 85);
     for (const valve of state.autoclave.valves) {
@@ -278,6 +282,7 @@
       LOGICAL_HEIGHT,
       state.elapsed
     );
+    window.HalcyonEddies.render(ctx, state.eddies, state.elapsed);
     window.HalcyonAutoclave.render(ctx, state.autoclave, state.elapsed, state.game.traySterilization);
 
     // Friction Control Console

@@ -200,6 +200,7 @@
     const targetLevel = level || gameState.level || 1;
     const fresh = createGameState();
     fresh.level = targetLevel;
+    fresh.moonTideEddiesActive = targetLevel >= 2;
     Object.assign(gameState, fresh);
     player.x = fresh.playerPosition.x;
     player.y = fresh.playerPosition.y;
