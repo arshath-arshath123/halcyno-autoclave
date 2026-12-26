@@ -22,6 +22,7 @@
     fps: 0,
     dpr: 1,
     env: window.HalcyonEnvironment.create(),
+    player: window.HalcyonPlayer.create(),
   };
 
   function resizeCanvas() {
@@ -40,6 +41,7 @@
       state.fps = Math.round(1 / dt);
     }
     window.HalcyonEnvironment.update(state.env, dt);
+    window.HalcyonPlayer.update(state.player, dt);
   }
 
   function render() {
@@ -50,11 +52,12 @@
       LOGICAL_HEIGHT,
       state.elapsed
     );
+    window.HalcyonPlayer.render(ctx, state.player);
 
     // Subtle HUD title & status in top-left
     ctx.fillStyle = "rgba(15, 24, 32, 0.55)";
     ctx.beginPath();
-    ctx.roundRect(18, 16, 305, 44, 6);
+    ctx.roundRect(18, 16, 360, 44, 6);
     ctx.fill();
 
     ctx.fillStyle = "#e6eef6";
@@ -65,7 +68,7 @@
 
     ctx.fillStyle = "#94b4c4";
     ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-    ctx.fillText(`Cove Tidepool  |  ${state.fps} FPS`, 30, 48);
+    ctx.fillText(`State: ${state.player.state}  |  ${state.fps} FPS`, 30, 48);
   }
 
   function gameLoop(timestamp) {
