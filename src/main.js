@@ -24,6 +24,8 @@
     frictionTransition: 0,
     frictionConsole: { x: 255, y: 428, highlighted: false },
     fxParticles: [],
+    prevPressureStatus: "safe",
+    prevGameStatus: "playing",
     objects: window.HalcyonObjects.create(),
     eddies: window.HalcyonEddies.create(1),
     env: window.HalcyonEnvironment.create(),
@@ -85,9 +87,11 @@
     );
     window.HalcyonGameState.onValveActivated(state.game, state.autoclave, valve.id);
     // Valve activation & pressure-release FX
+    window.HalcyonAudio.playValve();
     spawnFxBurst(valve.x, valve.y - 6, "#6ce5f5", 10);
     if (prevStep > 0 && state.game.cycleStep === 0 && state.game.machineCondition < 100) {
       // Pressure-release vent burst from central exhaust
+      window.HalcyonAudio.playSteamRelease();
       spawnFxBurst(state.autoclave.cx, state.autoclave.cy - 115, "#ff8b73", 14);
     }
     state.player.state = "interacting";
@@ -238,6 +242,16 @@
 
     window.HalcyonGameState.update(state.game, state.player, state.autoclave, dt);
 
+    if (state.game.pressureStatus === "high" && state.prevPressureStatus !== "high") {
+      window.HalcyonAudio.playPressureWarning();
+    }
+    state.prevPressureStatus = state.game.pressureStatus;
+
+    if (state.game.gameStatus === "won" && state.prevGameStatus === "playing") {
+      window.HalcyonAudio.playLevelComplete();
+    }
+    state.prevGameStatus = state.game.gameStatus;
+
     for (let i = state.fxParticles.length - 1; i >= 0; i -= 1) {
       const p = state.fxParticles[i];
       p.life -= dt * 1.8;
@@ -351,8 +365,10 @@
     ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
     const pressurePct = Math.round(state.game.pressureLevel * 100);
     const timeStr = Math.ceil(state.game.timer);
+    const vL = state.game.valveStates.left ? "ON" : "OFF";
+    const vR = state.game.valveStates.right ? "ON" : "OFF";
     ctx.fillText(
-      `Status: ${state.game.gameStatus} | P: ${pressurePct}% | Cycle: ${state.game.cycleStep}/2 | Time: ${timeStr}s | Score: ${state.game.score}`,
+      `LVL ${state.game.level} | Time: ${timeStr}s | Score: ${state.game.score} | Valves L:${vL} R:${vR}`,
       30,
       48
     );
