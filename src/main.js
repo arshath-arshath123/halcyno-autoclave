@@ -66,11 +66,45 @@
     state.player.actionTimer = 0.28;
   }
 
+  function toggleTray(tray) {
+    if (!tray || tray.loaded) {
+      return;
+    }
+    tray.loaded = true;
+    state.player.state = "interacting";
+    state.player.actionTimer = 0.28;
+    state.game.cycleFeedback = {
+      text: `${tray.label} LOADED INTO AUTOCLAVE`,
+      color: "#6ce5f5",
+      timer: 2.0,
+    };
+  }
+
+  function getNearestTray(player, machine, maxDist) {
+    let best = null;
+    let bestDist = maxDist;
+    for (const tray of machine.trays) {
+      const tx = tray.x + tray.w / 2;
+      const ty = tray.y + tray.h / 2;
+      const dist = Math.hypot(player.x - tx, player.y - ty);
+      if (dist <= bestDist) {
+        best = tray;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.repeat) {
       return;
     }
     if (e.code === "KeyE" || e.code === "Space") {
+      const nearestTray = getNearestTray(state.player, state.autoclave, 85);
+      if (nearestTray && !nearestTray.loaded) {
+        toggleTray(nearestTray);
+        return;
+      }
       const nearest = getNearestValve(state.player, state.autoclave, 85);
       if (nearest) {
         toggleValve(nearest);
@@ -82,6 +116,13 @@
     const rect = canvas.getBoundingClientRect();
     const lx = ((e.clientX - rect.left) / rect.width) * LOGICAL_WIDTH;
     const ly = ((e.clientY - rect.top) / rect.height) * LOGICAL_HEIGHT;
+
+    for (const tray of state.autoclave.trays) {
+      if (lx >= tray.x && lx <= tray.x + tray.w && ly >= tray.y && ly <= tray.y + tray.h) {
+        toggleTray(tray);
+        return;
+      }
+    }
 
     for (const valve of state.autoclave.valves) {
       if (Math.hypot(lx - valve.x, ly - valve.y) <= 32) {
@@ -117,7 +158,7 @@
       LOGICAL_HEIGHT,
       state.elapsed
     );
-    window.HalcyonAutoclave.render(ctx, state.autoclave, state.elapsed);
+    window.HalcyonAutoclave.render(ctx, state.autoclave, state.elapsed, state.game.traySterilization);
     window.HalcyonPlayer.render(ctx, state.player);
 
     // Subtle HUD title & status in top-left

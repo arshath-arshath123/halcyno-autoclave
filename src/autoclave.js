@@ -128,37 +128,46 @@
     drawPressureGauge(ctx, x, y - 34, 11, pressure, time);
   }
 
-  function drawTrayCompartment(ctx, tray) {
-    const { x, y, w, h, sealed, label } = tray;
+  function drawTrayCompartment(ctx, tray, progress) {
+    const { x, y, w, h, loaded, label } = tray;
 
     ctx.fillStyle = "#2a343d";
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 6);
     ctx.fill();
 
-    ctx.strokeStyle = "#536473";
+    ctx.strokeStyle = loaded ? "#5ce0d8" : "#536473";
     ctx.lineWidth = 2;
     ctx.stroke();
 
     // Recessed tray door
-    ctx.fillStyle = sealed ? "#37444f" : "#1b232a";
+    ctx.fillStyle = loaded ? "#37444f" : "#1b232a";
     ctx.fillRect(x + 6, y + 6, w - 12, h - 12);
+
+    // Sterilization progress bar
+    if (loaded) {
+      ctx.fillStyle = "#18222a";
+      ctx.fillRect(x + 10, y + h - 13, w - 20, 5);
+      ctx.fillStyle = progress >= 1 ? "#6ee7a8" : "#5ce0d8";
+      ctx.fillRect(x + 10, y + h - 13, (w - 20) * Math.min(1, progress), 5);
+    }
 
     // Latch bar
     ctx.fillStyle = "#8e9ba6";
-    ctx.fillRect(x + w * 0.5 - 12, y + h * 0.5 - 2, 24, 4);
+    ctx.fillRect(x + w * 0.5 - 12, y + h * 0.5 - 4, 24, 4);
 
     // Status LED
-    ctx.fillStyle = sealed ? "#4fd18b" : "#f0a848";
+    ctx.fillStyle = progress >= 1 ? "#6ee7a8" : loaded ? "#5ce0d8" : "#f0a848";
     ctx.beginPath();
     ctx.arc(x + 13, y + 13, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#9fb3c2";
+    ctx.fillStyle = "#cfe0ec";
     ctx.font = "600 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
     ctx.textAlign = "right";
-    ctx.textBaseline = "bottom";
-    ctx.fillText(label, x + w - 8, y + h - 6);
+    ctx.textBaseline = "top";
+    const statusText = !loaded ? "LOAD [E]" : progress >= 1 ? "STERILE" : `${Math.round(progress * 100)}%`;
+    ctx.fillText(`${label} ${statusText}`, x + w - 8, y + 8);
   }
 
   window.HalcyonAutoclave = {
@@ -172,8 +181,8 @@
           { id: "right", x: 815, y: 405, open: false, pressure: 0.44, wheelAngle: 0.35, highlighted: false },
         ],
         trays: [
-          { id: "trayA", x: 538, y: 432, w: 92, h: 36, sealed: true, label: "TRAY-A" },
-          { id: "trayB", x: 650, y: 432, w: 92, h: 36, sealed: true, label: "TRAY-B" },
+          { id: "trayA", x: 538, y: 432, w: 92, h: 36, loaded: false, label: "TRAY-A" },
+          { id: "trayB", x: 650, y: 432, w: 92, h: 36, loaded: false, label: "TRAY-B" },
         ],
       };
     },
@@ -192,7 +201,7 @@
       }
     },
 
-    render(ctx, machine, time) {
+    render(ctx, machine, time, traySterilization) {
       const { cx, cy } = machine;
 
       // Connecting steam pipes between valve nodes and central chamber
@@ -247,7 +256,8 @@
 
       // Sealed tray compartments
       for (const tray of machine.trays) {
-        drawTrayCompartment(ctx, tray);
+        const progress = traySterilization ? traySterilization[tray.id] || 0 : 0;
+        drawTrayCompartment(ctx, tray, progress);
       }
     },
   };

@@ -88,10 +88,19 @@
     }
 
     // Sterilization progresses only when pressure is within the safe band
-    if (gameState.pressureStatus === "safe") {
-      const rate = 0.04 * dt;
-      gameState.traySterilization.trayA = clamp(gameState.traySterilization.trayA + rate, 0, 1);
-      gameState.traySterilization.trayB = clamp(gameState.traySterilization.trayB + rate, 0, 1);
+    // AND the valve cycle is functioning (at least 1 completed cycle or active step)
+    const cycleActive = gameState.completedCycles > 0 || gameState.cycleStep > 0;
+    if (gameState.pressureStatus === "safe" && cycleActive) {
+      const rate = 0.06 * dt;
+      for (const tray of machine.trays) {
+        if (tray.loaded) {
+          gameState.traySterilization[tray.id] = clamp(
+            gameState.traySterilization[tray.id] + rate,
+            0,
+            1
+          );
+        }
+      }
     }
 
     // Overpressure slowly degrades machine condition
