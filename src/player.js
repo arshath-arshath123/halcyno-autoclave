@@ -56,8 +56,9 @@
       };
     },
 
-    update(player, dt) {
+    update(player, dt, frictionMode) {
       player.animTime += dt;
+      const isZeroFriction = frictionMode === "zero";
 
       const keys = player.keys;
       const moveLeft = keys.has("KeyA") || keys.has("ArrowLeft");
@@ -93,15 +94,37 @@
         player.vy = 0;
       } else if (dx !== 0 || dy !== 0) {
         player.state = "walking";
-        player.vx = dx * player.speed;
-        player.vy = dy * player.speed;
+        if (isZeroFriction) {
+          const accel = 460;
+          const maxSpeed = 290;
+          player.vx = clamp(player.vx + dx * accel * dt, -maxSpeed, maxSpeed);
+          player.vy = clamp(player.vy + dy * accel * dt, -maxSpeed, maxSpeed);
+        } else {
+          const controlledSpeed = 175;
+          player.vx = dx * controlledSpeed;
+          player.vy = dy * controlledSpeed;
+        }
         if (dx !== 0) {
           player.facing = dx > 0 ? 1 : -1;
         }
       } else {
-        player.state = "idle";
-        player.vx = 0;
-        player.vy = 0;
+        if (isZeroFriction) {
+          // Slide freely with very low damping
+          const damping = Math.exp(-0.85 * dt);
+          player.vx *= damping;
+          player.vy *= damping;
+          if (Math.hypot(player.vx, player.vy) < 8) {
+            player.vx = 0;
+            player.vy = 0;
+            player.state = "idle";
+          } else {
+            player.state = "walking";
+          }
+        } else {
+          player.state = "idle";
+          player.vx = 0;
+          player.vy = 0;
+        }
       }
 
       player.x = clamp(player.x + player.vx * dt, PLAYABLE_BOUNDS.minX, PLAYABLE_BOUNDS.maxX);

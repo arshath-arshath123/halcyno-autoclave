@@ -99,6 +99,10 @@
     if (e.repeat) {
       return;
     }
+    if (e.code === "KeyQ") {
+      window.HalcyonGameState.toggleFrictionMode(state.game);
+      return;
+    }
     if (e.code === "KeyE" || e.code === "Space") {
       const nearestTray = getNearestTray(state.player, state.autoclave, 85);
       if (nearestTray && !nearestTray.loaded) {
@@ -140,7 +144,7 @@
     }
     window.HalcyonEnvironment.update(state.env, dt);
     window.HalcyonAutoclave.update(state.autoclave, dt);
-    window.HalcyonPlayer.update(state.player, dt);
+    window.HalcyonPlayer.update(state.player, dt, state.game.roomFrictionMode);
 
     const nearest = getNearestValve(state.player, state.autoclave, 85);
     for (const valve of state.autoclave.valves) {
@@ -260,6 +264,22 @@
     ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
     ctx.textAlign = "center";
     ctx.fillText(warnText, gx + gw / 2, gy + gh + 17);
+
+    // Room Friction Mode Pill (top-left below main HUD)
+    const isZero = state.game.roomFrictionMode === "zero";
+    ctx.fillStyle = "rgba(15, 24, 32, 0.65)";
+    ctx.beginPath();
+    ctx.roundRect(18, 66, 230, 24, 5);
+    ctx.fill();
+
+    ctx.fillStyle = isZero ? "#6ce5f5" : "#f0a848";
+    ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.fillText(
+      isZero ? "FRICTION: ZERO [Q]" : "FRICTION: HIGH [Q]",
+      30,
+      78
+    );
   }
 
   function gameLoop(timestamp) {

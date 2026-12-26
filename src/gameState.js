@@ -5,9 +5,8 @@
   const SAFE_PRESSURE_MAX = 0.85;
 
   const FRICTION_MULTIPLIERS = {
-    dry: 1.0,
-    wet: 0.82,
-    eddy: 1.15,
+    high: 0.8,
+    zero: 1.25,
   };
 
   function clamp(value, min, max) {
@@ -28,7 +27,7 @@
         trayA: 0,
         trayB: 0,
       },
-      roomFrictionMode: "wet",
+      roomFrictionMode: "high", // "high" | "zero"
       timer: 120,
       score: 0,
       gameStatus: "playing", // "playing" | "paused" | "won" | "lost"
@@ -63,6 +62,10 @@
     if (Object.prototype.hasOwnProperty.call(FRICTION_MULTIPLIERS, mode)) {
       gameState.roomFrictionMode = mode;
     }
+  }
+
+  function toggleFrictionMode(gameState) {
+    gameState.roomFrictionMode = gameState.roomFrictionMode === "high" ? "zero" : "high";
   }
 
   function getFrictionMultiplier(gameState) {
@@ -193,6 +196,7 @@
     setValveState,
     onValveActivated,
     setFrictionMode,
+    toggleFrictionMode,
     getFrictionMultiplier,
     reset: resetGameState,
   };
