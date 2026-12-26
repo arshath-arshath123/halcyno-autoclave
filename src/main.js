@@ -140,15 +140,21 @@
     };
   }
 
+  function restartToLevel1() {
+    window.HalcyonGameState.reset(state.game, state.player, state.autoclave, 1);
+    window.HalcyonAutoclave.configureForLevel(state.autoclave, 1);
+    state.objects = window.HalcyonObjects.createForLevel(1);
+    state.eddies = window.HalcyonEddies.create(1);
+    state.prevPressureStatus = "safe";
+    state.prevGameStatus = "playing";
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.repeat) {
       return;
     }
     if (e.code === "KeyR" && state.game.gameStatus !== "playing") {
-      window.HalcyonGameState.reset(state.game, state.player, state.autoclave, state.game.level);
-      window.HalcyonAutoclave.configureForLevel(state.autoclave, state.game.level);
-      state.objects = window.HalcyonObjects.createForLevel(state.game.level);
-      state.eddies = window.HalcyonEddies.create(state.game.level);
+      restartToLevel1();
       return;
     }
     if (e.code === "KeyN" && state.game.gameStatus === "won" && state.game.level === 1) {
@@ -183,6 +189,19 @@
     const rect = canvas.getBoundingClientRect();
     const lx = ((e.clientX - rect.left) / rect.width) * LOGICAL_WIDTH;
     const ly = ((e.clientY - rect.top) / rect.height) * LOGICAL_HEIGHT;
+
+    if (state.game.gameStatus !== "playing") {
+      // Clickable Restart button on Victory / Game-Over overlay
+      if (
+        lx >= LOGICAL_WIDTH / 2 - 90 &&
+        lx <= LOGICAL_WIDTH / 2 + 90 &&
+        ly >= LOGICAL_HEIGHT / 2 + 46 &&
+        ly <= LOGICAL_HEIGHT / 2 + 86
+      ) {
+        restartToLevel1();
+      }
+      return;
+    }
 
     if (Math.hypot(lx - state.frictionConsole.x, ly - state.frictionConsole.y) <= 28) {
       switchFrictionMode();
@@ -522,11 +541,12 @@
       ctx.fillStyle = isWin ? "#6ee7a8" : "#ff6b57";
       ctx.font = "700 24px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(
-        isWin ? "LEVEL 1 COMPLETE" : "AUTOCLAVE FAILURE",
-        LOGICAL_WIDTH / 2,
-        LOGICAL_HEIGHT / 2 - 60
-      );
+      const titleText = isWin
+        ? state.game.level >= 2
+          ? "VICTORY — ALL LEVELS COMPLETE"
+          : "LEVEL 1 COMPLETE"
+        : "GAME OVER — AUTOCLAVE FAILURE";
+      ctx.fillText(titleText, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 60);
 
       ctx.fillStyle = "#d8e6f0";
       ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
@@ -541,13 +561,20 @@
         LOGICAL_HEIGHT / 2 + 18
       );
 
-      ctx.fillStyle = "#6ce5f5";
-      ctx.font = "600 14px system-ui, -apple-system, sans-serif";
-      const promptText =
-        isWin && state.game.level === 1
-          ? "Press [N] for Level 2  |  [R] Restart"
-          : `Press [R] to Restart Level ${state.game.level}`;
-      ctx.fillText(promptText, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 68);
+      // Instant Restart Button
+      ctx.fillStyle = "#243645";
+      ctx.beginPath();
+      ctx.roundRect(LOGICAL_WIDTH / 2 - 90, LOGICAL_HEIGHT / 2 + 46, 180, 40, 8);
+      ctx.fill();
+      ctx.strokeStyle = "#6ce5f5";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#e6eef6";
+      ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+      const btnText =
+        isWin && state.game.level === 1 ? "[N] Level 2  |  Restart" : "Restart Game [R]";
+      ctx.fillText(btnText, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 66);
     }
   }
 
