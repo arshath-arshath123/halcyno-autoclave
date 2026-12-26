@@ -34,22 +34,22 @@
       ];
     },
 
-    update(eddies, player, objects, dt) {
+    update(eddies, player, objects, dt, frictionMode) {
+      const eddyGrip = frictionMode === "zero" ? 1.4 : 0.45;
       for (const eddy of eddies) {
         eddy.phase += dt * eddy.speed;
         eddy.x = eddy.baseX + Math.sin(eddy.phase) * eddy.driftX;
         eddy.y = eddy.baseY + Math.cos(eddy.phase * 1.3) * eddy.driftY;
 
-        // Player collision with eddy current
+        // Player collision with eddy current (scaled by friction mode)
         const pdx = player.x - eddy.x;
         const pdy = player.y - eddy.y;
         const pDist = Math.hypot(pdx, pdy);
         if (pDist > 0 && pDist < eddy.radius + 12) {
           const nx = pdx / pDist;
           const ny = pdy / pDist;
-          // Push player outward + tangential swirl
-          player.x += (nx * 95 - ny * 55) * dt;
-          player.y += (ny * 95 + nx * 55) * dt;
+          player.x += (nx * 95 - ny * 55) * eddyGrip * dt;
+          player.y += (ny * 95 + nx * 55) * eddyGrip * dt;
         }
 
         // Movable objects collision with eddy current

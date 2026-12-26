@@ -223,7 +223,13 @@
       dt,
       state.game.roomFrictionMode
     );
-    window.HalcyonEddies.update(state.eddies, state.player, state.objects, dt);
+    window.HalcyonEddies.update(
+      state.eddies,
+      state.player,
+      state.objects,
+      dt,
+      state.game.roomFrictionMode
+    );
 
     const nearest = getNearestValve(state.player, state.autoclave, 85);
     for (const valve of state.autoclave.valves) {
