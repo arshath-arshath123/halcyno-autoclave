@@ -24,6 +24,7 @@
     env: window.HalcyonEnvironment.create(),
     autoclave: window.HalcyonAutoclave.create(),
     player: window.HalcyonPlayer.create(),
+    game: window.HalcyonGameState.create(),
   };
 
   function resizeCanvas() {
@@ -44,6 +45,7 @@
     window.HalcyonEnvironment.update(state.env, dt);
     window.HalcyonAutoclave.update(state.autoclave, dt);
     window.HalcyonPlayer.update(state.player, dt);
+    window.HalcyonGameState.update(state.game, state.player, state.autoclave, dt);
   }
 
   function render() {
@@ -60,7 +62,7 @@
     // Subtle HUD title & status in top-left
     ctx.fillStyle = "rgba(15, 24, 32, 0.55)";
     ctx.beginPath();
-    ctx.roundRect(18, 16, 360, 44, 6);
+    ctx.roundRect(18, 16, 470, 44, 6);
     ctx.fill();
 
     ctx.fillStyle = "#e6eef6";
@@ -71,7 +73,13 @@
 
     ctx.fillStyle = "#94b4c4";
     ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-    ctx.fillText(`State: ${state.player.state}  |  ${state.fps} FPS`, 30, 48);
+    const pressurePct = Math.round(state.game.pressureLevel * 100);
+    const timeStr = Math.ceil(state.game.timer);
+    ctx.fillText(
+      `Status: ${state.game.gameStatus} | P: ${pressurePct}% | Time: ${timeStr}s | Score: ${state.game.score}`,
+      30,
+      48
+    );
   }
 
   function gameLoop(timestamp) {
