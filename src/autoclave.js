@@ -181,8 +181,7 @@
           { id: "right", x: 815, y: 405, open: false, pressure: 0.44, wheelAngle: 0.35, highlighted: false },
         ],
         trays: [
-          { id: "trayA", x: 538, y: 432, w: 92, h: 36, loaded: false, label: "TRAY-A" },
-          { id: "trayB", x: 650, y: 432, w: 92, h: 36, loaded: false, label: "TRAY-B" },
+          { id: "trayA", x: 594, y: 432, w: 92, h: 36, loaded: false, label: "TRAY-A" },
         ],
       };
     },

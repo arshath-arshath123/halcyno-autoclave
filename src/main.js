@@ -397,6 +397,21 @@
       30,
       78
     );
+
+    // Level 1 Objective & Moon-Tide Status
+    ctx.fillStyle = "rgba(15, 24, 32, 0.55)";
+    ctx.beginPath();
+    ctx.roundRect(18, LOGICAL_HEIGHT - 40, 560, 26, 5);
+    ctx.fill();
+
+    ctx.fillStyle = "#cfe0ec";
+    ctx.font = "500 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.fillText(
+      "LVL 1: Load TRAY-A [E] -> Cycle Left->Right Valves -> Sterilize (Eddies: OFF)",
+      28,
+      LOGICAL_HEIGHT - 27
+    );
   }
 
   function gameLoop(timestamp) {

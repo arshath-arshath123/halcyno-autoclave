@@ -28,6 +28,8 @@
         trayB: 0,
       },
       roomFrictionMode: "high", // "high" | "zero"
+      moonTideEddiesActive: false,
+      level: 1,
       timer: 120,
       score: 0,
       gameStatus: "playing", // "playing" | "paused" | "won" | "lost"
@@ -120,7 +122,7 @@
     gameState.timer = Math.max(0, gameState.timer - dt);
 
     const allSterilized =
-      gameState.traySterilization.trayA >= 1 && gameState.traySterilization.trayB >= 1;
+      gameState.traySterilization.trayA >= 1;
 
     if (allSterilized) {
       gameState.gameStatus = "won";
