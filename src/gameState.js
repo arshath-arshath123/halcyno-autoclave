@@ -69,12 +69,9 @@
     const openCount =
       (gameState.valveStates.left ? 1 : 0) + (gameState.valveStates.right ? 1 : 0);
 
-    const targetPressure = openCount === 2 ? 0.88 : openCount === 1 ? 0.58 : 0.2;
-    gameState.pressureLevel = clamp(
-      gameState.pressureLevel + (targetPressure - gameState.pressureLevel) * Math.min(1, dt * 1.4),
-      0,
-      1
-    );
+    // Pressure rises with active valves and bleeds when closed
+    const pressureDelta = openCount > 0 ? openCount * 0.09 * dt : -0.06 * dt;
+    gameState.pressureLevel = clamp(gameState.pressureLevel + pressureDelta, 0, 1);
     machine.pressure = gameState.pressureLevel;
 
     // Sterilization progresses when pressure is in optimal range (0.45..0.85)
@@ -148,6 +145,8 @@
       }
     } else {
       gameState.cycleStep = 0;
+      gameState.pressureLevel = clamp(gameState.pressureLevel - 0.18, 0, 1);
+      machine.pressure = gameState.pressureLevel;
       gameState.machineCondition = clamp(gameState.machineCondition - 5, 0, 100);
       gameState.cycleFeedback = {
         text: "SEQUENCE INTERRUPTED! START WITH LEFT VALVE",

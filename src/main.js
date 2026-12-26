@@ -154,6 +154,50 @@
       ctx.textBaseline = "middle";
       ctx.fillText(state.game.cycleFeedback.text, LOGICAL_WIDTH / 2, 34);
     }
+
+    // Visual Pressure Gauge in top-right HUD
+    const gx = LOGICAL_WIDTH - 238;
+    const gy = 16;
+    const gw = 220;
+    const gh = 44;
+    ctx.fillStyle = "rgba(15, 24, 32, 0.55)";
+    ctx.beginPath();
+    ctx.roundRect(gx, gy, gw, gh, 6);
+    ctx.fill();
+
+    ctx.fillStyle = "#d8e6f0";
+    ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.fillText("STEAM PRESSURE", gx + 12, gy + 14);
+
+    ctx.textAlign = "right";
+    ctx.fillText(`${pressurePct}%`, gx + gw - 12, gy + 14);
+
+    const barX = gx + 12;
+    const barY = gy + 24;
+    const barW = gw - 24;
+    const barH = 10;
+
+    ctx.fillStyle = "#1b2630";
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH, 4);
+    ctx.fill();
+
+    const p = state.game.pressureLevel;
+    ctx.fillStyle = p > 0.85 ? "#ff6b57" : p >= 0.45 ? "#4fd18b" : "#5cb8e6";
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, Math.max(4, barW * p), barH, 4);
+    ctx.fill();
+
+    // Optimal zone markers (45% - 85%)
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(barX + barW * 0.45, barY - 2);
+    ctx.lineTo(barX + barW * 0.45, barY + barH + 2);
+    ctx.moveTo(barX + barW * 0.85, barY - 2);
+    ctx.lineTo(barX + barW * 0.85, barY + barH + 2);
+    ctx.stroke();
   }
 
   function gameLoop(timestamp) {
