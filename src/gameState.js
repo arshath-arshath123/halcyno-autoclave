@@ -132,10 +132,12 @@
 
     gameState.timer = Math.max(0, gameState.timer - dt);
 
+    const requiredCycles = gameState.level >= 2 ? 2 : 1;
     const allSterilized =
-      gameState.level >= 2
+      gameState.completedCycles >= requiredCycles &&
+      (gameState.level >= 2
         ? gameState.traySterilization.trayA >= 1 && gameState.traySterilization.trayB >= 1
-        : gameState.traySterilization.trayA >= 1;
+        : gameState.traySterilization.trayA >= 1);
 
     if (allSterilized) {
       gameState.gameStatus = "won";

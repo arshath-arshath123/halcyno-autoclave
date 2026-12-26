@@ -454,11 +454,11 @@
     ctx.fillStyle = "#cfe0ec";
     ctx.font = "500 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
     ctx.textAlign = "left";
-    ctx.fillText(
-      "LVL 1: Load TRAY-A [E] -> Cycle Left->Right Valves -> Sterilize (Eddies: OFF)",
-      28,
-      LOGICAL_HEIGHT - 27
-    );
+    const objText =
+      state.game.level >= 2
+        ? `LVL 2: Load TRAY-A & B [E] -> ${state.game.completedCycles}/2 Cycles -> Sterilize (Eddies: ACTIVE)`
+        : "LVL 1: Load TRAY-A [E] -> Cycle Left->Right Valves -> Sterilize (Eddies: OFF)";
+    ctx.fillText(objText, 28, LOGICAL_HEIGHT - 27);
 
     // Contextual Tutorial Guidance
     if (state.game.gameStatus === "playing") {
