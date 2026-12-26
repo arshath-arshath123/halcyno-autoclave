@@ -36,6 +36,60 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  function getNearestValve(player, machine, maxDist) {
+    let best = null;
+    let bestDist = maxDist;
+    for (const valve of machine.valves) {
+      const dx = player.x - valve.x;
+      const dy = player.y - valve.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= bestDist) {
+        best = valve;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
+  function toggleValve(valve) {
+    if (!valve) {
+      return;
+    }
+    window.HalcyonGameState.setValveState(
+      state.game,
+      state.autoclave,
+      valve.id,
+      !valve.open
+    );
+    state.player.state = "interacting";
+    state.player.actionTimer = 0.28;
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) {
+      return;
+    }
+    if (e.code === "KeyE" || e.code === "Space") {
+      const nearest = getNearestValve(state.player, state.autoclave, 85);
+      if (nearest) {
+        toggleValve(nearest);
+      }
+    }
+  });
+
+  canvas.addEventListener("click", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const lx = ((e.clientX - rect.left) / rect.width) * LOGICAL_WIDTH;
+    const ly = ((e.clientY - rect.top) / rect.height) * LOGICAL_HEIGHT;
+
+    for (const valve of state.autoclave.valves) {
+      if (Math.hypot(lx - valve.x, ly - valve.y) <= 32) {
+        toggleValve(valve);
+        break;
+      }
+    }
+  });
+
   function update(dt) {
     state.elapsed += dt;
     state.frameCount += 1;
@@ -45,6 +99,12 @@
     window.HalcyonEnvironment.update(state.env, dt);
     window.HalcyonAutoclave.update(state.autoclave, dt);
     window.HalcyonPlayer.update(state.player, dt);
+
+    const nearest = getNearestValve(state.player, state.autoclave, 85);
+    for (const valve of state.autoclave.valves) {
+      valve.highlighted = valve === nearest;
+    }
+
     window.HalcyonGameState.update(state.game, state.player, state.autoclave, dt);
   }
 

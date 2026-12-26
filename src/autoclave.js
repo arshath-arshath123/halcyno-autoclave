@@ -60,7 +60,16 @@
   }
 
   function drawValveNode(ctx, node, time) {
-    const { x, y, open, pressure } = node;
+    const { x, y, open, pressure, wheelAngle, highlighted } = node;
+
+    // Proximity highlight ring
+    if (highlighted) {
+      ctx.strokeStyle = "rgba(108, 229, 245, 0.75)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y - 2, 24 + Math.sin(time * 6) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Pedestal
     ctx.fillStyle = "#2c3742";
@@ -70,19 +79,19 @@
     ctx.strokeRect(x - 16, y + 8, 32, 34);
 
     // Valve body
-    ctx.fillStyle = "#52616e";
+    ctx.fillStyle = open ? "#3d5a66" : "#52616e";
     ctx.beginPath();
     ctx.roundRect(x - 20, y - 14, 40, 26, 6);
     ctx.fill();
-    ctx.strokeStyle = "#222b33";
+    ctx.strokeStyle = open ? "#5ce0d8" : "#222b33";
     ctx.stroke();
 
     // Valve handle wheel
     ctx.save();
     ctx.translate(x, y - 2);
-    ctx.rotate(open ? time * 0.8 : 0.35);
+    ctx.rotate(wheelAngle);
 
-    ctx.strokeStyle = open ? "#e05a42" : "#9e3d2e";
+    ctx.strokeStyle = open ? "#f27449" : "#8f3b2e";
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(0, 0, 15, 0, Math.PI * 2);
@@ -96,6 +105,24 @@
     ctx.lineTo(0, 15);
     ctx.stroke();
     ctx.restore();
+
+    // Active / Inactive status pill
+    ctx.fillStyle = open ? "rgba(79, 209, 139, 0.22)" : "rgba(180, 72, 62, 0.22)";
+    ctx.beginPath();
+    ctx.roundRect(x - 24, y + 46, 48, 16, 4);
+    ctx.fill();
+
+    ctx.fillStyle = open ? "#6ee7a8" : "#e2857b";
+    ctx.font = "600 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(open ? "OPEN" : "CLOSED", x, y + 54);
+
+    if (highlighted) {
+      ctx.fillStyle = "#d8f6fa";
+      ctx.font = "600 10px system-ui, -apple-system, sans-serif";
+      ctx.fillText("[E] / Click", x, y - 54);
+    }
 
     // Node pressure indicator
     drawPressureGauge(ctx, x, y - 34, 11, pressure, time);
@@ -141,8 +168,8 @@
         cy: 390,
         pressure: 0.58,
         valves: [
-          { id: "left", x: 465, y: 405, open: true, pressure: 0.62 },
-          { id: "right", x: 815, y: 405, open: false, pressure: 0.44 },
+          { id: "left", x: 465, y: 405, open: true, pressure: 0.62, wheelAngle: 0, highlighted: false },
+          { id: "right", x: 815, y: 405, open: false, pressure: 0.44, wheelAngle: 0.35, highlighted: false },
         ],
         trays: [
           { id: "trayA", x: 538, y: 432, w: 92, h: 36, sealed: true, label: "TRAY-A" },
@@ -155,6 +182,14 @@
       // Subtle pressure oscillation for ambient life
       const target = machine.valves[0].open || machine.valves[1].open ? 0.62 : 0.35;
       machine.pressure += (target - machine.pressure) * Math.min(1, dt * 1.5);
+
+      for (const valve of machine.valves) {
+        if (valve.open) {
+          valve.wheelAngle += dt * 1.6;
+        }
+        const targetNodePressure = valve.open ? 0.72 : 0.3;
+        valve.pressure += (targetNodePressure - valve.pressure) * Math.min(1, dt * 2.2);
+      }
     },
 
     render(ctx, machine, time) {
