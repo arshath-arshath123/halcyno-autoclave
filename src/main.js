@@ -21,6 +21,7 @@
     lastTimestamp: 0,
     fps: 0,
     dpr: 1,
+    env: window.HalcyonEnvironment.create(),
   };
 
   function resizeCanvas() {
@@ -38,46 +39,33 @@
     if (dt > 0) {
       state.fps = Math.round(1 / dt);
     }
+    window.HalcyonEnvironment.update(state.env, dt);
   }
 
   function render() {
-    ctx.fillStyle = "#111720";
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-
-    // Subtle reference grid
-    ctx.strokeStyle = "rgba(88, 120, 152, 0.12)";
-    ctx.lineWidth = 1;
-    const gridSize = 40;
-    ctx.beginPath();
-    for (let x = gridSize; x < LOGICAL_WIDTH; x += gridSize) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, LOGICAL_HEIGHT);
-    }
-    for (let y = gridSize; y < LOGICAL_HEIGHT; y += gridSize) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(LOGICAL_WIDTH, y);
-    }
-    ctx.stroke();
-
-    // Inner frame
-    ctx.strokeStyle = "#2b3b4e";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(24, 24, LOGICAL_WIDTH - 48, LOGICAL_HEIGHT - 48);
-
-    // Title & status
-    ctx.fillStyle = "#e6eef6";
-    ctx.font = "600 32px system-ui, -apple-system, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("G1734: HALCYON AUTOCLAVE", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 18);
-
-    ctx.fillStyle = "#8aa1b8";
-    ctx.font = "16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-    ctx.fillText(
-      `Canvas 2D Ready  |  1280x720  |  ${state.fps} FPS`,
-      LOGICAL_WIDTH / 2,
-      LOGICAL_HEIGHT / 2 + 22
+    window.HalcyonEnvironment.render(
+      ctx,
+      state.env,
+      LOGICAL_WIDTH,
+      LOGICAL_HEIGHT,
+      state.elapsed
     );
+
+    // Subtle HUD title & status in top-left
+    ctx.fillStyle = "rgba(15, 24, 32, 0.55)";
+    ctx.beginPath();
+    ctx.roundRect(18, 16, 305, 44, 6);
+    ctx.fill();
+
+    ctx.fillStyle = "#e6eef6";
+    ctx.font = "600 15px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("G1734: HALCYON AUTOCLAVE", 30, 32);
+
+    ctx.fillStyle = "#94b4c4";
+    ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillText(`Cove Tidepool  |  ${state.fps} FPS`, 30, 48);
   }
 
   function gameLoop(timestamp) {
