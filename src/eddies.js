@@ -70,8 +70,33 @@
       }
     },
 
-    render(ctx, eddies, time) {
+    render(ctx, eddies, time, valves) {
       for (const eddy of eddies) {
+        // Predictive warning indicator (1.2s ahead)
+        const futurePhase = eddy.phase + eddy.speed * 1.2;
+        const fx = eddy.baseX + Math.sin(futurePhase) * eddy.driftX;
+        const fy = eddy.baseY + Math.cos(futurePhase * 1.3) * eddy.driftY;
+
+        if (valves) {
+          for (const v of valves) {
+            if (Math.hypot(fx - v.x, fy - v.y) < 115) {
+              ctx.strokeStyle = `rgba(255, 168, 76, ${0.35 + Math.sin(time * 8) * 0.2})`;
+              ctx.lineWidth = 2;
+              ctx.setLineDash([5, 5]);
+              ctx.beginPath();
+              ctx.arc(fx, fy, eddy.radius * 0.85, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              ctx.fillStyle = "#ffb347";
+              ctx.font = "600 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+              ctx.textAlign = "center";
+              ctx.fillText("SURGE INCOMING", fx, fy - eddy.radius - 6);
+              break;
+            }
+          }
+        }
+
         ctx.save();
         ctx.translate(eddy.x, eddy.y);
 

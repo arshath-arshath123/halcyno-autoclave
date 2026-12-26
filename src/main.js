@@ -282,7 +282,7 @@
       LOGICAL_HEIGHT,
       state.elapsed
     );
-    window.HalcyonEddies.render(ctx, state.eddies, state.elapsed);
+    window.HalcyonEddies.render(ctx, state.eddies, state.elapsed, state.autoclave.valves);
     window.HalcyonAutoclave.render(ctx, state.autoclave, state.elapsed, state.game.traySterilization);
 
     // Friction Control Console
