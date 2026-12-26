@@ -140,8 +140,15 @@
       return;
     }
     if (e.code === "KeyR" && state.game.gameStatus !== "playing") {
-      window.HalcyonGameState.reset(state.game, state.player, state.autoclave);
-      state.objects = window.HalcyonObjects.create();
+      window.HalcyonGameState.reset(state.game, state.player, state.autoclave, state.game.level);
+      window.HalcyonAutoclave.configureForLevel(state.autoclave, state.game.level);
+      state.objects = window.HalcyonObjects.createForLevel(state.game.level);
+      return;
+    }
+    if (e.code === "KeyN" && state.game.gameStatus === "won" && state.game.level === 1) {
+      window.HalcyonGameState.reset(state.game, state.player, state.autoclave, 2);
+      window.HalcyonAutoclave.configureForLevel(state.autoclave, 2);
+      state.objects = window.HalcyonObjects.createForLevel(2);
       return;
     }
     if (e.code === "KeyQ") {
@@ -509,7 +516,11 @@
 
       ctx.fillStyle = "#6ce5f5";
       ctx.font = "600 14px system-ui, -apple-system, sans-serif";
-      ctx.fillText("Press [R] to Restart Level 1", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 68);
+      const promptText =
+        isWin && state.game.level === 1
+          ? "Press [N] for Level 2  |  [R] Restart"
+          : `Press [R] to Restart Level ${state.game.level}`;
+      ctx.fillText(promptText, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 68);
     }
   }
 

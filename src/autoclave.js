@@ -186,6 +186,19 @@
       };
     },
 
+    configureForLevel(machine, level) {
+      if (level >= 2) {
+        machine.trays = [
+          { id: "trayA", x: 538, y: 432, w: 92, h: 36, loaded: false, label: "TRAY-A" },
+          { id: "trayB", x: 650, y: 432, w: 92, h: 36, loaded: false, label: "TRAY-B" },
+        ];
+      } else {
+        machine.trays = [
+          { id: "trayA", x: 594, y: 432, w: 92, h: 36, loaded: false, label: "TRAY-A" },
+        ];
+      }
+    },
+
     update(machine, dt) {
       // Subtle pressure oscillation for ambient life
       const target = machine.valves[0].open || machine.valves[1].open ? 0.62 : 0.35;

@@ -43,12 +43,47 @@
 
   window.HalcyonObjects = {
     create() {
-      return [
+      return this.createForLevel(1);
+    },
+
+    createForLevel(level) {
+      const base = [
         { id: "crate-1", kind: "crate", x: 365, y: 468, vx: 0, vy: 0, radius: 15, mass: 1.0 },
         { id: "crate-2", kind: "crate", x: 915, y: 478, vx: 0, vy: 0, radius: 15, mass: 1.0 },
         { id: "canister-1", kind: "canister", x: 410, y: 545, vx: 0, vy: 0, radius: 13, mass: 0.8 },
         { id: "canister-2", kind: "canister", x: 845, y: 550, vx: 0, vy: 0, radius: 13, mass: 0.8 },
       ];
+
+      if (level >= 2) {
+        base.push(
+          {
+            id: "patrol-1",
+            kind: "obstacle",
+            x: 420,
+            y: 505,
+            vx: 110,
+            vy: 0,
+            minX: 290,
+            maxX: 560,
+            radius: 16,
+            mass: 99,
+          },
+          {
+            id: "patrol-2",
+            kind: "obstacle",
+            x: 860,
+            y: 595,
+            vx: -130,
+            vy: 0,
+            minX: 520,
+            maxX: 960,
+            radius: 16,
+            mass: 99,
+          }
+        );
+      }
+
+      return base;
     },
 
     update(objects, player, dt, frictionMode) {
@@ -107,6 +142,18 @@
 
       // Integrate movable objects & clamp to bounds / static colliders
       for (const obj of objects) {
+        if (obj.kind === "obstacle") {
+          obj.x += obj.vx * dt;
+          if (obj.x <= obj.minX) {
+            obj.x = obj.minX;
+            obj.vx = Math.abs(obj.vx);
+          } else if (obj.x >= obj.maxX) {
+            obj.x = obj.maxX;
+            obj.vx = -Math.abs(obj.vx);
+          }
+          continue;
+        }
+
         obj.vx *= damping;
         obj.vy *= damping;
         if (Math.hypot(obj.vx, obj.vy) < 4) {
@@ -166,6 +213,16 @@
 
           ctx.fillStyle = "#5ce0d8";
           ctx.fillRect(obj.x - 6, obj.y - 5, 12, 4);
+        }
+
+        if (obj.kind === "obstacle") {
+          ctx.fillStyle = "#3b2328";
+          ctx.beginPath();
+          ctx.arc(obj.x, obj.y, obj.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ff6b57";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
         }
       }
     },

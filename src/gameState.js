@@ -133,7 +133,9 @@
     gameState.timer = Math.max(0, gameState.timer - dt);
 
     const allSterilized =
-      gameState.traySterilization.trayA >= 1;
+      gameState.level >= 2
+        ? gameState.traySterilization.trayA >= 1 && gameState.traySterilization.trayB >= 1
+        : gameState.traySterilization.trayA >= 1;
 
     if (allSterilized) {
       gameState.gameStatus = "won";
@@ -194,8 +196,10 @@
     }
   }
 
-  function resetGameState(gameState, player, machine) {
+  function resetGameState(gameState, player, machine, level) {
+    const targetLevel = level || gameState.level || 1;
     const fresh = createGameState();
+    fresh.level = targetLevel;
     Object.assign(gameState, fresh);
     player.x = fresh.playerPosition.x;
     player.y = fresh.playerPosition.y;
