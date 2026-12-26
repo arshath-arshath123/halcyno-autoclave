@@ -23,7 +23,7 @@
     dpr: 1,
     frictionTransition: 0,
     frictionConsole: { x: 255, y: 428, highlighted: false },
-    crate: { x: 365, y: 462, vx: 0, vy: 0, radius: 14 },
+    objects: window.HalcyonObjects.create(),
     env: window.HalcyonEnvironment.create(),
     autoclave: window.HalcyonAutoclave.create(),
     player: window.HalcyonPlayer.create(),
@@ -178,26 +178,12 @@
     state.frictionConsole.highlighted =
       Math.hypot(state.player.x - state.frictionConsole.x, state.player.y - state.frictionConsole.y) <= 75;
 
-    // Movable canister physics affected by room friction mode
-    const crate = state.crate;
-    const dx = crate.x - state.player.x;
-    const dy = crate.y - state.player.y;
-    const dist = Math.hypot(dx, dy);
-    const minDist = crate.radius + 14;
-    if (dist > 0 && dist < minDist) {
-      const nx = dx / dist;
-      const ny = dy / dist;
-      const pushForce = state.game.roomFrictionMode === "zero" ? 240 : 120;
-      crate.vx = nx * pushForce;
-      crate.vy = ny * pushForce;
-    }
-
-    const crateDamping =
-      state.game.roomFrictionMode === "zero" ? Math.exp(-0.9 * dt) : Math.exp(-10 * dt);
-    crate.vx *= crateDamping;
-    crate.vy *= crateDamping;
-    crate.x = Math.max(215, Math.min(1025, crate.x + crate.vx * dt));
-    crate.y = Math.max(430, Math.min(665, crate.y + crate.vy * dt));
+    window.HalcyonObjects.update(
+      state.objects,
+      state.player,
+      dt,
+      state.game.roomFrictionMode
+    );
 
     const nearest = getNearestValve(state.player, state.autoclave, 85);
     for (const valve of state.autoclave.valves) {
@@ -239,19 +225,7 @@
     ctx.arc(fc.x, fc.y - 4, 6, 0, Math.PI * 2);
     ctx.fill();
 
-    // Movable Ballast Canister
-    const c = state.crate;
-    ctx.fillStyle = "rgba(6, 12, 18, 0.4)";
-    ctx.beginPath();
-    ctx.ellipse(c.x, c.y + 10, 14, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#4d6170";
-    ctx.beginPath();
-    ctx.roundRect(c.x - 12, c.y - 12, 24, 22, 4);
-    ctx.fill();
-    ctx.strokeStyle = isZeroMode ? "#6ce5f5" : "#8fa3b3";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    window.HalcyonObjects.render(ctx, state.objects, state.game.roomFrictionMode);
 
     window.HalcyonPlayer.render(ctx, state.player);
 
