@@ -198,6 +198,27 @@
     ctx.moveTo(barX + barW * 0.85, barY - 2);
     ctx.lineTo(barX + barW * 0.85, barY + barH + 2);
     ctx.stroke();
+
+    // Safe Pressure Band Warning / Status Pill
+    const pStatus = state.game.pressureStatus;
+    const warnText =
+      pStatus === "high"
+        ? "OVERPRESSURE! NO STERILIZATION"
+        : pStatus === "low"
+          ? "LOW PRESSURE! NO STERILIZATION"
+          : "SAFE BAND: STERILIZING";
+    const warnColor =
+      pStatus === "high" ? "#ff6b57" : pStatus === "low" ? "#f0a848" : "#6ee7a8";
+
+    ctx.fillStyle = "rgba(15, 24, 32, 0.65)";
+    ctx.beginPath();
+    ctx.roundRect(gx, gy + gh + 6, gw, 22, 5);
+    ctx.fill();
+
+    ctx.fillStyle = warnColor;
+    ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(warnText, gx + gw / 2, gy + gh + 17);
   }
 
   function gameLoop(timestamp) {

@@ -1,6 +1,9 @@
 "use strict";
 
 (() => {
+  const SAFE_PRESSURE_MIN = 0.45;
+  const SAFE_PRESSURE_MAX = 0.85;
+
   const FRICTION_MULTIPLIERS = {
     dry: 1.0,
     wet: 0.82,
@@ -20,6 +23,7 @@
         right: false,
       },
       pressureLevel: 0.58,
+      pressureStatus: "safe", // "low" | "safe" | "high"
       traySterilization: {
         trayA: 0,
         trayB: 0,
@@ -74,15 +78,24 @@
     gameState.pressureLevel = clamp(gameState.pressureLevel + pressureDelta, 0, 1);
     machine.pressure = gameState.pressureLevel;
 
-    // Sterilization progresses when pressure is in optimal range (0.45..0.85)
-    if (gameState.pressureLevel >= 0.45 && gameState.pressureLevel <= 0.85) {
+    // Evaluate safe pressure band
+    if (gameState.pressureLevel < SAFE_PRESSURE_MIN) {
+      gameState.pressureStatus = "low";
+    } else if (gameState.pressureLevel > SAFE_PRESSURE_MAX) {
+      gameState.pressureStatus = "high";
+    } else {
+      gameState.pressureStatus = "safe";
+    }
+
+    // Sterilization progresses only when pressure is within the safe band
+    if (gameState.pressureStatus === "safe") {
       const rate = 0.04 * dt;
       gameState.traySterilization.trayA = clamp(gameState.traySterilization.trayA + rate, 0, 1);
       gameState.traySterilization.trayB = clamp(gameState.traySterilization.trayB + rate, 0, 1);
     }
 
     // Overpressure slowly degrades machine condition
-    if (gameState.pressureLevel > 0.85) {
+    if (gameState.pressureStatus === "high") {
       gameState.machineCondition = clamp(gameState.machineCondition - 4 * dt, 0, 100);
     }
   }
